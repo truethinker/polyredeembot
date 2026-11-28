@@ -100,3 +100,17 @@ class RuntimeConfig:
     history_start: str = field(default_factory=lambda: os.environ.get("HISTORY_START", "2016-01-01"))
     allow_unverified_paper: bool = field(
         default_factory=lambda: os.environ.get("ALLOW_UNVERIFIED_PAPER", "false").lower() == "true")
+
+
+def alpaca_auth_kwargs() -> dict:
+    """Credenciales para alpaca-py.
+
+    - Normal (tu VPS/ordenador): ALPACA_API_KEY y ALPACA_SECRET_KEY en .env.
+    - ALPACA_AUTH_VIA_PROXY=true: un proxy inyecta las credenciales en cada petición
+      (entorno cloud de Claude); aquí se pasa un token ficticio que el proxy sustituye.
+    """
+    if os.environ.get("ALPACA_API_KEY") and os.environ.get("ALPACA_SECRET_KEY"):
+        return {"api_key": os.environ["ALPACA_API_KEY"], "secret_key": os.environ["ALPACA_SECRET_KEY"]}
+    if os.environ.get("ALPACA_AUTH_VIA_PROXY", "").lower() == "true":
+        return {"oauth_token": "injected-by-proxy"}
+    raise RuntimeError("Faltan ALPACA_API_KEY / ALPACA_SECRET_KEY en .env")

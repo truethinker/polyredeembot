@@ -5,7 +5,6 @@ fecha se descarta en todos los símbolos; si los datos están viejos, se para to
 """
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -71,7 +70,9 @@ def fetch_alpaca_daily(symbols: list[str], start: str, end: str | None = None, f
     if use_cache and cache.exists():
         return _from_long_csv(cache, f"alpaca:{feed} (cache {cache.name})")
 
-    client = StockHistoricalDataClient(os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"])
+    from .config import alpaca_auth_kwargs
+
+    client = StockHistoricalDataClient(**alpaca_auth_kwargs())
     req = StockBarsRequest(symbol_or_symbols=symbols, timeframe=TimeFrame.Day,
                            start=pd.Timestamp(start).to_pydatetime(), end=end_ts.to_pydatetime(),
                            adjustment=Adjustment.ALL, feed=DataFeed(feed))

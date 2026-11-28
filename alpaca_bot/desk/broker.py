@@ -50,7 +50,9 @@ class AlpacaBroker:
 
         assert_live_allowed(paper)
         self.paper = paper
-        self._c = TradingClient(os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"], paper=paper)
+        from .config import alpaca_auth_kwargs
+
+        self._c = TradingClient(**alpaca_auth_kwargs(), paper=paper)
 
     def account(self) -> dict:
         a = self._c.get_account()
