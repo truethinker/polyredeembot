@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 try:
@@ -33,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run")
     run.add_argument("--dry-run", action="store_true")
     sub.add_parser("weekly")
+    sub.add_parser("trend-research")
     cr = sub.add_parser("crypto-research")
     cr.add_argument("--limit", type=int, default=0, help="solo los N primeros perpetuos (pruebas)")
     args = ap.parse_args(argv)
@@ -63,6 +65,14 @@ def main(argv: list[str] | None = None) -> int:
                        PAIRS, dry_run=args.dry_run, cfg=cfg)
         save_and_notify(morning_message(rep), "morning")
         return 1 if rep["alerts"] and rep.get("decision_needed") else 0
+
+    if args.cmd == "trend-research":
+        from .trend import CASH, UNIVERSE, run_trend_research
+
+        prices = fetch_alpaca_daily(UNIVERSE + [CASH], cfg.history_start, feed=cfg.data_feed)
+        out = run_trend_research(prices)
+        print(json.dumps(out, indent=2, default=str))
+        return 0 if out["status"] == "ACCEPTED" else 2
 
     if args.cmd == "crypto-research":
         from .crypto.carry import run_carry_research
