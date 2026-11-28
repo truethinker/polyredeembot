@@ -18,6 +18,10 @@ from .risk import BookState, EntryIntent, RiskGate, size_position
 from .strategy import ENTER_LONG, ENTER_SHORT, EXIT, decide, loss_per_dollar_at_stop, spread_stats
 
 
+TRADE_COLUMNS = ["pair", "side", "entry_date", "exit_date", "days", "z_entry", "beta", "gross", "gross_pnl",
+                 "costs", "borrow", "pnl", "ret_equity", "ret_gross", "risk_dollars", "exit_reason"]
+
+
 @dataclass
 class _Pos:
     pair: Pair
@@ -141,7 +145,7 @@ def run_backtest(prices: Prices, pairs: tuple[Pair, ...], params: StrategyParams
     eq = pd.Series(curve, index=dates, name="equity")
     if positions:
         eq.iloc[-1] = cash
-    return BacktestResult(pd.DataFrame(trades), eq, params, rejected)
+    return BacktestResult(pd.DataFrame(trades, columns=TRADE_COLUMNS), eq, params, rejected)
 
 
 def trade_stats(trades: pd.DataFrame) -> dict:
