@@ -110,3 +110,34 @@ def save_and_notify(text: str, name: str) -> str:
         except Exception as e:  # noqa: BLE001
             print(f"[aviso] Telegram falló: {type(e).__name__}")
     return str(path)
+
+
+def crypto_report(o: dict) -> str:
+    t, s = o["train_stats"], o["test_stats"]
+    p = o["params"]
+    fx = o.get("train_funding_vs_costs") or {}
+    lines = [
+        f"# Funding carry en Kraken — [{o['status']}]",
+        f"**Ideas probadas en total (ledger): {o['ideas_tried_total']}** (esta ejecución: {o['ideas_tried_this_run']}).",
+        "",
+        f"- Datos: {o['data_source']}; {o['symbols']} perpetuos con par spot; {o['data_range']}; test desde {o['split']}.",
+        f"- Coste ida y vuelta estimado: {o['round_trip_cost']:.2%} del nocional (spot + perp, entrada + salida)",
+        f"- Parámetros elegidos en train: media de {p['lookback_h']} h, entrar si > {p['entry_ann']:.0%} anual, "
+        f"salir si < {p['exit_ann']:.0%}, stop {p['stop_pct']:.0%}, máx. {p['max_hold_days']} días",
+        "",
+        "| | Train (ajuste) | Test (una vez) |", "|---|---|---|",
+        f"| Operaciones | {t['trades']} | {s['trades']} |",
+        f"| Media por operación (s/ equity) | {_pct(t['mean'])} | {_pct(s['mean'])} |",
+        f"| t-stat | {t['tstat']:.2f} | {s['tstat']:.2f} |",
+        f"| % ganadoras | {_pct(t.get('win_rate'))} | {_pct(s.get('win_rate'))} |",
+        "",
+        f"- Train: funding cobrado {fx.get('funding', 0):,.0f}$, costes {fx.get('costs', 0):,.0f}$, "
+        f"patas de precio {fx.get('price_legs', 0):+,.0f}$ (sobre 100.000$ iniciales)",
+        f"- Test: retorno {_pct(o['test_equity_stats'].get('total_return'))}, "
+        f"máx. drawdown {_pct(o['test_equity_stats'].get('max_drawdown'))}",
+        "", "## Verificador",
+    ]
+    lines += ["[ACCEPTED] Todas las comprobaciones pasan."] if not o["reasons"] else ["[REJECTED]"] + [f"- {r}" for r in o["reasons"]]
+    if o.get("data_issues"):
+        lines += ["", f"## Problemas de datos marcados ({len(o['data_issues'])})"] + [f"- {i}" for i in o["data_issues"][:15]]
+    return "\n".join(lines)

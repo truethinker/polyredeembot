@@ -5,6 +5,7 @@
   python -m desk demo                # todo el pipeline con datos SINTÉTICOS (solo fontanería)
   python -m desk run [--dry-run]     # ciclo diario antes de la apertura (paper por defecto)
   python -m desk weekly              # informe de los domingos: real vs backtest
+  python -m desk crypto-research     # funding carry en Kraken (datos públicos, sin claves)
 """
 from __future__ import annotations
 
@@ -32,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run")
     run.add_argument("--dry-run", action="store_true")
     sub.add_parser("weekly")
+    cr = sub.add_parser("crypto-research")
+    cr.add_argument("--limit", type=int, default=0, help="solo los N primeros perpetuos (pruebas)")
     args = ap.parse_args(argv)
     cfg = RuntimeConfig()
     symbols = sorted({s for p in PAIRS for s in (p.a, p.b)})
@@ -60,6 +63,19 @@ def main(argv: list[str] | None = None) -> int:
                        PAIRS, dry_run=args.dry_run, cfg=cfg)
         save_and_notify(morning_message(rep), "morning")
         return 1 if rep["alerts"] and rep.get("decision_needed") else 0
+
+    if args.cmd == "crypto-research":
+        from .crypto.carry import run_carry_research
+        from .crypto.kraken_data import build_panel, crypto_perps_with_spot
+        from .reports import crypto_report
+
+        uni = crypto_perps_with_spot()
+        if args.limit:
+            uni = uni[:args.limit]
+        panel = build_panel(uni)
+        out = run_carry_research(panel, save=not args.limit)
+        save_and_notify(crypto_report(out), "crypto_research")
+        return 0 if out["status"] == "ACCEPTED" else 2
 
     if args.cmd == "weekly":
         from .live import load_state
